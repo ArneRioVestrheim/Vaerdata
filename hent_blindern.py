@@ -72,3 +72,5 @@ if __name__ == "__main__":
             failed = True
     print(f"Database: {DATABASE}")
     sys.exit(1 if failed else 0)
+
+#test
