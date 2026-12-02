@@ -59,6 +59,7 @@ def collect(contact, url, table, label, database=DATABASE):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Lagre METs to varselprodukter for Blindern.")
     parser.add_argument("--contact", required=True, help="Din e-postadresse for METs User-Agent")
+    parser.add_argument("--database", type=Path, default=DATABASE, help="Sti til SQLite-databasen")
     args = parser.parse_args()
     failed = False
     for url, table, label in (
@@ -66,11 +67,11 @@ if __name__ == "__main__":
         (SUBSEASONAL_URL, "subseasonal_snapshots", "Subseasonal"),
     ):
         try:
-            collect(args.contact, url, table, label)
+            collect(args.contact, url, table, label, database=args.database)
         except (URLError, TimeoutError, sqlite3.Error, ValueError, KeyError) as error:
             print(f"{label}: innhentingen feilet: {error}", file=sys.stderr)
             failed = True
-    print(f"Database: {DATABASE}")
+    print(f"Database: {args.database}")
     sys.exit(1 if failed else 0)
 
 #test
