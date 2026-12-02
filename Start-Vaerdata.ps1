@@ -22,7 +22,9 @@ if ($Install) {
     $action = New-ScheduledTaskAction -Execute $powerShell -Argument (
         '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "{0}"' -f $launcher
     )
-    $trigger = New-ScheduledTaskTrigger -Daily -At '18:00'
+    $trigger = New-ScheduledTaskTrigger -Daily -At '06:00'
+    $repeating = New-ScheduledTaskTrigger -Once -At '06:00' -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 1)
+    $trigger.Repetition = $repeating.Repetition
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew
     $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive
     Register-ScheduledTask -TaskName 'Vaerdata' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
