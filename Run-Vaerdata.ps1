@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-& (Join-Path $PSScriptRoot 'Get-Vaerdata.ps1') -DataDirectory $DataDirectory
+New-Item -Path $DataDirectory -ItemType Directory -Force | Out-Null
 
 $python = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
 $pythonArguments = @('-3')
@@ -23,7 +23,24 @@ $pythonArguments += @(
     '--contact', 'arne.vestrheim@proton.me'
     '--database', (Join-Path $DataDirectory 'vaerdata.sqlite3')
 )
-& $python.Source @pythonArguments
-if ($LASTEXITCODE -ne 0) {
-    throw "hent_blindern.py failed (exit code $LASTEXITCODE)."
+& $python.Source @pythonArguments --product hourly
+$hourlyExitCode = $LASTEXITCODE
+
+$now = Get-Date
+$day = $now.ToString('yyyy-MM-dd')
+$dailyMarker = Join-Path $DataDirectory 'last-daily-run.txt'
+if ($now.Hour -ge 6 -and (
+    -not (Test-Path -LiteralPath $dailyMarker) -or
+    (Get-Content -LiteralPath $dailyMarker -TotalCount 1) -ne $day
+)) {
+    & $python.Source @pythonArguments --product subseasonal
+    if ($LASTEXITCODE -ne 0) {
+        throw "Subseasonal collection failed (exit code $LASTEXITCODE)."
+    }
+    & (Join-Path $PSScriptRoot 'Get-Vaerdata.ps1') -DataDirectory $DataDirectory
+    Set-Content -LiteralPath $dailyMarker -Value $day -Encoding ASCII
+}
+
+if ($hourlyExitCode -ne 0) {
+    throw "Locationforecast collection failed (exit code $hourlyExitCode)."
 }
